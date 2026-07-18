@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stinky Inspector</title>
+    
+    <!-- Linhas do PWA/iPhone -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Stinky">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+    <style>
+        :root { --bg:#1a1a1a; --paper:#fff7f2; --ink:#1a0f10; }
+        *{box-sizing:border-box;}
+        html,body{margin:0;padding:0;height:100%;width:100%;background:var(--bg);font-family:sans-serif;color:white;}
+        .screen{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;padding-top:60px;}
+        
+        .menu-btn{position:absolute;top:40px;right:20px;background:rgba(255,255,255,0.1);border:none;padding:10px 20px;border-radius:8px;color:white;font-weight:bold;z-index:100;}
+        .stats-panel{display:none;position:absolute;top:90px;right:20px;width:calc(100% - 40px);background:var(--paper);color:var(--ink);padding:20px;border-radius:12px;z-index:90;}
+        .stats-panel.open{display:block;}
+        
+        #content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;text-align:center;}
+        .frame{width:220px;height:220px;border-radius:50%;overflow:hidden;border:5px solid white;margin-bottom:20px;}
+        .frame img{width:100%;height:100%;object-fit:cover;}
+        
+        .badge{margin-top:10px;padding:5px 15px;background:rgba(255,255,255,0.2);border-radius:20px;font-weight:bold;}
+    </style>
+</head>
+<body>
+  <div class="screen">
+    <button class="menu-btn" id="menuBtn">Menu</button>
+    <div class="stats-panel" id="statsPanel"></div>
+    <div id="content"></div>
+  </div>
+
+<script>
+dayjs.locale("pt-br");
+
+function get(k) { return JSON.parse(localStorage.getItem(k) || "[]"); }
+function save(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+function init() {
+  const last = localStorage.getItem("lastBathDate");
+  const content = document.getElementById("content");
+  const today = dayjs().format("YYYY-MM-DD");
+
+  if (!last) {
+    content.innerHTML = `
+      <div class="frame"><img src="stinky-3.jfif"></div>
+      <p style="font-size:20px; font-weight:bold;">Você tomou banho hoje?</p>
+      <div style="margin-top:20px;">
+        <button id="btnSim" style="padding:15px 40px;background:#2ecc71;border:none;border-radius:12px;font-weight:bold;color:white;">Sim</button>
+        <button id="btnNao" style="padding:15px 40px;background:#f4f4f4;border:none;border-radius:12px;font-weight:bold;">Não</button>
+      </div>
+    `;
+    document.getElementById("btnSim").onclick = () => { 
+        localStorage.setItem("lastBathDate", today); 
+        let h=get("bathHistory"); h.push(today); save("bathHistory", h); 
+        location.reload(); 
+    };
+    document.getElementById("btnNao").onclick = renderStageZero;
+  } else {
+    const diff = dayjs(today).diff(dayjs(last), 'day');
+    if (diff <= 0) {
+      content.innerHTML = `<div class="frame"><img src="stinky-3.jfif"></div><h2>Parabéns, você não está stinky!</h2><div class="badge">Countdown: Stinky-3</div>`;
+    } else if (diff === 1) {
+      content.innerHTML = `<div class="frame"><img src="stinky-2.jpg"></div><p>Stinky -2</p><div class="badge">Countdown: Stinky-2</div>`;
+    } else if (diff === 2) {
+      content.innerHTML = `<div class="frame"><img src="stinky-1.jfif"></div><p>Stinky -1</p><div class="badge">Countdown: Stinky-1</div>`;
+    } else {
+      renderStageZero();
+    }
+  }
+}
+
+function renderStageZero() {
+  const today = dayjs().format("YYYY-MM-DD");
+  document.getElementById("content").innerHTML = `
+    <div class="frame"><img src="stinky-0.jfif"></div>
+    <h2 style="color:red;">VOCÊ ESTÁ STINKY!</h2>
+    <p>EVIL LARRY VAI TE VISITAR!</p>
+    <button id="btnSimZero" style="padding:15px 40px;background:#2ecc71;border:none;border-radius:12px;font-weight:bold;color:white;">Sim, tomei banho agora!</button>
+  `;
+  let s = get("stinkyLog");
+  if (!s.includes(today)) { s.push(today); save("stinkyLog", s); }
+  document.getElementById("btnSimZero").onclick = () => { 
+    localStorage.setItem("lastBathDate", today); 
+    location.reload(); 
+  };
+}
+
+document.getElementById("menuBtn").onclick = () => {
+  const p = document.getElementById("statsPanel");
+  p.classList.toggle("open");
+  if(p.classList.contains("open")){
+    const h = get("bathHistory"), s = get("stinkyLog"), m = dayjs().format("YYYY-MM");
+    p.innerHTML = `<strong>Estatísticas</strong><div>🛁 ${h.filter(d=>d.startsWith(m)).length} banho(s)</div><div>🤢 ${s.filter(d=>d.startsWith(m)).length} stinky</div><button id="resetBtn" style="margin-top:10px;width:100%;background:red;color:white;border:none;padding:8px;">Resetar Stinky Count</button>`;
+    document.getElementById("resetBtn").onclick = () => { localStorage.removeItem("lastBathDate"); location.reload(); };
+  }
+};
+
+window.onload = init;
+</script>
+</body>
+</html>
